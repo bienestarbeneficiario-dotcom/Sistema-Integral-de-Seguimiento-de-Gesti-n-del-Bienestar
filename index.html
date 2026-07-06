@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistema SUCCOR</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <section id="loginScreen" class="login-screen">
+    <div class="login-card">
+      <div class="login-header">
+        <div class="login-icon">🔐</div>
+        <div>
+          <h1>Acceso a plataforma SUCCOR</h1>
+          <p>Seleccione el perfil para ingresar al sistema de seguimiento al bienestar del beneficiario.</p>
+        </div>
+      </div>
+      <div class="login-body">
+        <label>Rol de acceso *</label>
+        <select id="loginRol">
+          <option value="">Seleccione...</option>
+          <option value="administrativo">Administrativo</option>
+          <option value="monitora">Monitora</option>
+          <option value="succor">SUCCOR</option>
+        </select>
+        <div class="info-box">ℹ️ Para la maqueta use la clave: <b>1234</b>.</div>
+        <label>Clave *</label>
+        <input id="loginClave" type="password" placeholder="Ingrese clave" />
+        <div class="warning-box">⚠️ Esta autenticación es solo demostrativa. En producción debe conectarse con usuario institucional.</div>
+        <button onclick="iniciarSesion()" class="btn-primary">Ingresar</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="app" class="app hidden">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-icon">S</div>
+        <div><strong>SUCCOR</strong><small>Seguimiento al bienestar</small></div>
+      </div>
+      <nav class="menu">
+        <button class="active" onclick="showPage('dashboard', this)">🏠 Dashboard</button>
+        <button onclick="showPage('beneficiario', this)">🔎 Buscar DNI</button>
+        <button onclick="showPage('orientacion', this)">📋 Orientación</button>
+        <button onclick="showPage('academico', this)">🎓 Riesgo académico</button>
+        <button onclick="showPage('protocolo', this)">⚠️ Protocolo social</button>
+        <button onclick="showPage('reportes', this)">📄 Reportes</button>
+        <button onclick="cerrarSesion()">🚪 Cerrar sesión</button>
+      </nav>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <h2 id="pageTitle">Dashboard</h2>
+          <p>Rol activo: <b id="rolActivo">-</b></p>
+        </div>
+        <div>
+          <button onclick="descargarExcel()" class="btn-success">Descargar Excel</button>
+          <button onclick="window.print()" class="btn-secondary">PDF / Imprimir</button>
+        </div>
+      </header>
+
+      <section id="page-dashboard" class="page">
+        <div class="kpi-grid">
+          <div class="kpi-card"><b id="kTotal">0</b><span>Total registros</span></div>
+          <div class="kpi-card"><b id="kOrientacion">0</b><span>Orientaciones</span></div>
+          <div class="kpi-card"><b id="kAcademico">0</b><span>Riesgo académico</span></div>
+          <div class="kpi-card"><b id="kProtocolo">0</b><span>Protocolos sociales</span></div>
+          <div class="kpi-card"><b id="kAbiertos">0</b><span>Casos abiertos</span></div>
+        </div>
+        <div class="grid-2">
+          <div class="card"><div class="card-header"><h3>Intervenciones por tipo</h3></div><div class="card-body"><canvas id="chartTipo"></canvas></div></div>
+          <div class="card"><div class="card-header"><h3>Casos por estado</h3></div><div class="card-body"><canvas id="chartEstado"></canvas></div></div>
+        </div>
+      </section>
+
+      <section id="page-beneficiario" class="page hidden">
+        <div class="card">
+          <div class="card-header"><h3>Búsqueda por DNI</h3></div>
+          <div class="card-body">
+            <div class="form-grid">
+              <div class="field col-4"><label>DNI</label><input id="buscarDni" oninput="buscarDNI()" placeholder="Ingrese DNI" /></div>
+              <div class="field col-8"><label>Resultado</label><input id="resultadoBusqueda" readonly /></div>
+            </div>
+            <div class="table-wrap"><table id="tablaBusqueda"><thead><tr><th>Fecha</th><th>DNI</th><th>Beneficiario</th><th>Intervención</th><th>Estado</th><th>Acciones</th></tr></thead><tbody><tr><td colspan="6">Ingrese un DNI para buscar.</td></tr></tbody></table></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="page-orientacion" class="page hidden">
+        <form id="formOrientacion" class="card">
+          <div class="card-header"><h3>Registro de orientación</h3></div>
+          <div class="card-body">
+            <div class="form-grid">
+              <div class="field col-3"><label>DNI *</label><input name="dni" /></div>
+              <div class="field col-6"><label>Beneficiario *</label><input name="beneficiario" /></div>
+              <div class="field col-3"><label>ID postulación</label><input name="id_postulacion" /></div>
+              <div class="field col-4"><label>Beca / Crédito</label><input name="beca" /></div>
+              <div class="field col-4"><label>IES / OC</label><input name="ies" /></div>
+              <div class="field col-4"><label>Carrera</label><input name="carrera" /></div>
+              <div class="field col-4"><label>Fecha notificación</label><input type="date" name="fecha_notificacion" /></div>
+              <div class="field col-4"><label>Fecha citación</label><input type="date" name="fecha_citacion" /></div>
+              <div class="field col-4"><label>Estado</label><select name="estado"><option>Notificado</option><option>Citado</option><option>Atendido</option><option>Derivado a IES/OC</option><option>En seguimiento</option><option>Cerrado</option></select></div>
+              <div class="field col-12"><label>Compromiso del beneficiario</label><textarea name="compromiso_beneficiario"></textarea></div>
+              <div class="field col-12"><label>Acciones comunicadas a IES/OC</label><textarea name="acciones_ies"></textarea></div>
+            </div>
+            <div class="actions"><button type="button" onclick="guardarOActualizar('formOrientacion','Orientación')" class="btn-success">Guardar / actualizar</button><button type="button" onclick="limpiarFormulario('formOrientacion')" class="btn-warning">Limpiar</button></div>
+          </div>
+        </form>
+      </section>
+
+      <section id="page-academico" class="page hidden">
+        <div class="card">
+          <div class="card-header"><h3>Carga masiva de riesgo académico</h3></div>
+          <div class="card-body">
+            <div class="form-grid">
+              <div class="field col-4"><label>Subir Excel</label><input type="file" accept=".xlsx,.xls,.csv" onchange="leerExcelAcademico(event)" /></div>
+              <div class="field col-4"><label>Fuente</label><select id="fuenteExcel"><option>DIBEC</option><option>DICRE</option><option>DIAB</option><option>SIBEC</option><option>IES/OC</option></select></div>
+              <div class="field col-4"><label>Filtro</label><select id="filtroExcel"><option>Muy alto, Alto y Medio</option><option>Muy alto</option><option>Alto</option><option>Medio</option><option>Todos</option></select></div>
+            </div>
+            <div class="table-wrap mini"><table id="tablaExcel"><thead><tr><th>Sin archivo cargado</th></tr></thead><tbody></tbody></table></div>
+          </div>
+        </div>
+        <form id="formAcademico" class="card">
+          <div class="card-header"><h3>Seguimiento académico</h3></div>
+          <div class="card-body">
+            <div class="form-grid">
+              <div class="field col-3"><label>DNI *</label><input name="dni" /></div>
+              <div class="field col-6"><label>Beneficiario *</label><input name="beneficiario" /></div>
+              <div class="field col-3"><label>Nivel riesgo</label><select name="riesgo"><option>Muy alto</option><option>Alto</option><option>Medio</option><option>Bajo</option></select></div>
+              <div class="field col-4"><label>Beca / Crédito</label><input name="beca" /></div>
+              <div class="field col-4"><label>IES / OC</label><input name="ies" /></div>
+              <div class="field col-4"><label>Carrera</label><input name="carrera" /></div>
+              <div class="field col-12"><label>Acciones IES/OC</label><textarea name="acciones_ies"></textarea></div>
+              <div class="field col-4"><label>Estado</label><select name="estado"><option>Registrado</option><option>En seguimiento</option><option>Derivado a IES/OC</option><option>Requiere DIAB</option><option>Cerrado</option></select></div>
+            </div>
+            <div class="actions"><button type="button" onclick="guardarOActualizar('formAcademico','Riesgo académico')" class="btn-success">Guardar / actualizar</button><button type="button" onclick="limpiarFormulario('formAcademico')" class="btn-warning">Limpiar</button></div>
+          </div>
+        </form>
+      </section>
+
+      <section id="page-protocolo" class="page hidden">
+        <form id="formProtocolo" class="card">
+          <div class="card-header"><h3>Ficha de riesgo de protocolo</h3></div>
+          <div class="card-body">
+            <div class="form-grid">
+              <div class="field col-3"><label>DNI *</label><input name="dni" /></div>
+              <div class="field col-6"><label>Beneficiario/a *</label><input name="beneficiario" /></div>
+              <div class="field col-3"><label>Celular</label><input name="celular_beneficiario" /></div>
+              <div class="field col-4"><label>Protocolo activado</label><select name="protocolo_activado"><option>Salud mental / intento de suicidio</option><option>Violencia física</option><option>Violencia psicológica</option><option>Violencia sexual</option><option>Riesgo social general</option><option>Otro</option></select></div>
+              <div class="field col-4"><label>Fecha conocimiento</label><input type="date" name="fecha_conocimiento" /></div>
+              <div class="field col-4"><label>Estado</label><select name="estado"><option>Identificado</option><option>Orientado</option><option>Derivado</option><option>En seguimiento</option><option>Cerrado</option></select></div>
+              <div class="field col-12"><label>Detalle del caso</label><textarea name="detalle_caso"></textarea></div>
+              <div class="field col-12"><label>Detalle orientación brindada</label><textarea name="detalle_orientacion"></textarea></div>
+              <div class="field col-4"><label>N° oficio</label><input name="numero_oficio" /></div>
+              <div class="field col-4"><label>SIGEDO suspensión</label><input name="sigedo_suspension" /></div>
+              <div class="field col-12"><label>Observación</label><textarea name="observacion"></textarea></div>
+            </div>
+            <div class="actions"><button type="button" onclick="guardarOActualizar('formProtocolo','Riesgo social / protocolo')" class="btn-success">Guardar / actualizar</button><button type="button" onclick="limpiarFormulario('formProtocolo')" class="btn-warning">Limpiar</button></div>
+          </div>
+        </form>
+      </section>
+
+      <section id="page-reportes" class="page hidden">
+        <div class="card">
+          <div class="card-header"><h3>Base consolidada</h3></div>
+          <div class="card-body">
+            <div class="notice">Descarga la información registrada en Excel o respaldo JSON.</div>
+            <div class="actions left">
+              <button onclick="descargarExcel()" class="btn-success">Descargar Excel</button>
+              <button onclick="descargarJSON()" class="btn-secondary">Descargar JSON</button>
+              <button onclick="document.getElementById('importJson').click()" class="btn-warning">Importar JSON</button>
+              <input id="importJson" type="file" accept=".json" class="hidden" onchange="importarJSON(event)" />
+            </div>
+            <div class="table-wrap"><table id="tablaRegistros"><thead><tr><th>Fecha</th><th>DNI</th><th>Beneficiario</th><th>Intervención</th><th>IES/OC</th><th>Estado</th><th>Acciones</th></tr></thead><tbody></tbody></table></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </section>
+  <script src="js/app.js"></script>
+</body>
+</html>
